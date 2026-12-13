@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JunesStory 매거진 이미지 생성기 v1.0</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pretendard & Noto Sans KR Web Fonts -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    canvas.preview-canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1 / 1;
+      display: block;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased min-h-screen">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-3">
+    <div class="bg-slate-900 text-white text-sm font-medium px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 border border-slate-700">
+      <span id="toast-icon" class="text-emerald-400">✓</span>
+      <span id="toast-msg">완료되었습니다.</span>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-black text-base shadow-sm">
+          J
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">JunesStory 매거진 이미지 생성기</h1>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">v1.0</span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block">네이버 블로그 대표 썸네일 &amp; 본문 핵심 요약표 (1080×1080 고화질 JPG 즉시 생성)</p>
+        </div>
+      </div>
+
+      <!-- Demo Preset Buttons -->
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="loadPreset('preset1')" class="text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+          예시 1: 17호 정책자금
+        </button>
+        <button type="button" onclick="loadPreset('preset2')" class="text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+          예시 2: 18호 신한카드 리볼빙
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT COLUMN: Controls & Inputs -->
+      <section class="lg:col-span-5 space-y-5">
+
+        <!-- 1. AI Quick Paste Parser -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <button type="button" id="toggle-paste-btn" onclick="togglePasteBox()" class="w-full px-5 py-4 flex items-center justify-between bg-gradient-to-r from-slate-900 to-slate-800 text-white cursor-pointer">
+            <div class="flex items-center gap-2.5 text-left">
+              <span class="text-amber-400 text-lg">⚡</span>
+              <div>
+                <h2 class="text-sm font-bold">AI 빠른 붙여넣기 (1-Click 자동 채우기)</h2>
+                <p class="text-[11px] text-slate-300">채팅창에서 받은 요약 블록을 붙여넣으면 2장이 한 번에 완성됩니다</p>
+              </div>
+            </div>
+            <span id="paste-chevron" class="text-slate-300 text-xs font-bold px-2 py-1 rounded-lg bg-white/10">접기 ▲</span>
+          </button>
+
+          <div id="paste-box-body" class="p-4 sm:p-5 space-y-3 border-t border-slate-100">
+            <textarea id="quick-paste-input" rows="8" class="w-full text-xs sm:text-sm leading-relaxed p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition font-mono" placeholder="카테고리: 신용·금융 관리 팁&#10;배지: 2027 확정 예산&#10;제목: 체납 1원이면 탈락?&#10;[2027 정책자금 4.5조]&#10;핵심 변경점 3가지&#10;서브: 이차보전 2조 전환 · 신청 전 필수 서류 1분 점검&#10;표제목: 2027 소상공인 정책자금 핵심 요약&#10;표기준: 2026.12 국회 통과 확정 예산 기준&#10;표항목:&#10;총 공급 규모 | 4조 5,500억 원 (전년 대비 +1조 1,880억)&#10;표팁: 세부 금리 폭과 접수 일정은 2027 통합공고에서 확인하세요."></textarea>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-500">강조할 단어는 <code class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-700 font-bold">[대괄호]</code>로 감싸주세요</span>
+              <button type="button" onclick="applyQuickPaste()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer shrink-0">
+                자동 채우기 적용
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Theme & Style Selector -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-slate-900">1. 카테고리 컬러 &amp; 스타일</h2>
+            <span class="text-[11px] text-slate-400 font-medium">실시간 반영</span>
+          </div>
+
+          <!-- Category Presets -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button type="button" data-theme="refund" onclick="setTheme('refund')" class="theme-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border-2 text-xs font-bold transition cursor-pointer">
+              <span class="w-3 h-3 rounded-full bg-blue-600 shrink-0"></span>
+              <span>생활 환급금 정보</span>
+            </button>
+            <button type="button" data-theme="support" onclick="setTheme('support')" class="theme-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border-2 text-xs font-bold transition cursor-pointer">
+              <span class="w-3 h-3 rounded-full bg-emerald-600 shrink-0"></span>
+              <span>정부 지원금 가이드</span>
+            </button>
+            <button type="button" data-theme="finance" onclick="setTheme('finance')" class="theme-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border-2 text-xs font-bold transition cursor-pointer">
+              <span class="w-3 h-3 rounded-full bg-amber-500 shrink-0"></span>
+              <span>신용·금융 관리 팁</span>
+            </button>
+          </div>
+
+          <!-- Dark vs Light Style Toggle -->
+          <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+            <button type="button" id="style-dark-btn" onclick="setStyleMode('dark')" class="py-2 rounded-lg text-xs font-bold transition cursor-pointer">
+              🌙 매거진 다크형
+            </button>
+            <button type="button" id="style-light-btn" onclick="setStyleMode('light')" class="py-2 rounded-lg text-xs font-bold transition cursor-pointer">
+              ☀️ 토스 클린 화이트형
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Thumbnail Controls -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <h2 class="text-sm font-extrabold text-slate-900">2. 대표 썸네일 설정 (1080×1080)</h2>
+
+          <div>
+            <label for="thumb-badge" class="block text-xs font-bold text-slate-600 mb-1.5">상단 배지</label>
+            <input id="thumb-badge" type="text" oninput="renderAll()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition" placeholder="예: 2027 확정 예산" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="thumb-title" class="block text-xs font-bold text-slate-600">메인 제목 (최대 4줄 권장)</label>
+              <span class="text-[11px] text-blue-600 font-semibold">[대괄호] = 포인트 강조</span>
+            </div>
+            <textarea id="thumb-title" rows="3" oninput="renderAll()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm leading-relaxed focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition" placeholder="체납 1원이면 탈락?&#10;[2027 정책자금 4.5조]&#10;핵심 변경점 3가지"></textarea>
+          </div>
+
+          <div>
+            <label for="thumb-sub" class="block text-xs font-bold text-slate-600 mb-1.5">하단 서브 문구 (1~2줄)</label>
+            <input id="thumb-sub" type="text" oninput="renderAll()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition" placeholder="이차보전 2조 전환 · 신청 전 필수 서류 1분 점검" />
+          </div>
+
+          <div class="pt-1 flex items-center justify-between gap-3 border-t border-slate-100">
+            <div class="flex-1">
+              <label for="brand-text" class="block text-xs font-bold text-slate-600 mb-1">브랜드 워터마크</label>
+              <input id="brand-text" type="text" value="JUNESSTORY · 금융/지원금 가이드" oninput="renderAll()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:border-blue-500 outline-none transition" />
+            </div>
+            <label class="flex items-center gap-2 pt-5 cursor-pointer select-none">
+              <input id="brand-toggle" type="checkbox" checked onchange="renderAll()" class="w-4 h-4 rounded accent-blue-600 cursor-pointer" />
+              <span class="text-xs font-bold text-slate-700">표시</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 4. Summary Table Card Controls -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <h2 class="text-sm font-extrabold text-slate-900">3. 본문 핵심 요약표 설정 (1080×1080)</h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="table-title" class="block text-xs font-bold text-slate-600 mb-1.5">요약표 제목</label>
+              <input id="table-title" type="text" oninput="renderAll()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition" />
+            </div>
+            <div>
+              <label for="table-criteria" class="block text-xs font-bold text-slate-600 mb-1.5">기준일 / 부제</label>
+              <input id="table-criteria" type="text" oninput="renderAll()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition" />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="table-rows" class="block text-xs font-bold text-slate-600">표 항목 (3~6줄, <code class="bg-slate-100 px-1 rounded">항목명 | 핵심 내용</code>)</label>
+            </div>
+            <textarea id="table-rows" rows="5" oninput="renderAll()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm leading-relaxed focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition font-mono"></textarea>
+          </div>
+
+          <div>
+            <label for="table-tip" class="block text-xs font-bold text-slate-600 mb-1.5">하단 참고 / 주의 팁</label>
+            <input id="table-tip" type="text" oninput="renderAll()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition" />
+          </div>
+        </div>
+
+      </section>
+
+      <!-- RIGHT COLUMN: Sticky Live Previews & Download Actions -->
+      <section class="lg:col-span-7 lg:sticky lg:top-20 space-y-5">
+
+        <!-- Action Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">실시간 미리보기</h2>
+            <p class="text-xs text-slate-500">고화질 1080×1080 JPG · 네이버 모바일/PC 최적화</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="downloadCanvas('thumb')" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold transition cursor-pointer">
+              썸네일 저장 (JPG)
+            </button>
+            <button type="button" onclick="downloadCanvas('table')" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold transition cursor-pointer">
+              요약표 저장 (JPG)
+            </button>
+            <button type="button" onclick="downloadBoth()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
+              ⬇ 2장 모두 저장
+            </button>
+          </div>
+        </div>
+
+        <!-- Dual Canvas Preview Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+          <!-- Thumbnail Canvas Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between px-1">
+              <span class="text-xs font-extrabold text-slate-700">1. 대표 썸네일</span>
+              <span class="text-[11px] font-medium text-slate-400">1080 × 1080 px</span>
+            </div>
+            <div class="rounded-xl overflow-hidden border border-slate-200 shadow-inner bg-slate-100">
+              <canvas id="thumb-canvas" width="1080" height="1080" class="preview-canvas"></canvas>
+            </div>
+          </div>
+
+          <!-- Summary Table Canvas Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between px-1">
+              <span class="text-xs font-extrabold text-slate-700">2. 본문 핵심 요약표</span>
+              <span class="text-[11px] font-medium text-slate-400">1080 × 1080 px</span>
+            </div>
+            <div class="rounded-xl overflow-hidden border border-slate-200 shadow-inner bg-slate-100">
+              <canvas id="table-canvas" width="1080" height="1080" class="preview-canvas"></canvas>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Usage Tip Banner -->
+        <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-4 text-xs text-blue-900 leading-relaxed flex items-start gap-3">
+          <span class="text-base leading-none mt-0.5">💡</span>
+          <div>
+            <strong class="font-bold">네이버 블로그 발행 팁:</strong> 1번 썸네일은 글 최상단에 올려 <strong>대표사진</strong>으로 지정하고, 2번 요약표는 본문 1번·2번 소제목 사이에 넣으면 스크롤 체류시간과 하단 브릿지 클릭률이 크게 올라갑니다.
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURATION: Themes & Presets
+    // =========================================================================
+    const FONT_STACK = "'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+
+    const THEMES = {
+      refund: {
+        name: '생활 환급금 정보',
+        dark: {
+          bgStart: '#0B1736',
+          bgEnd: '#1D4ED8',
+          glow: 'rgba(56, 189, 248, 0.25)',
+          badgeBg: 'rgba(56, 189, 248, 0.16)',
+          badgeBorder: 'rgba(56, 189, 248, 0.45)',
+          badgeText: '#7DD3FC',
+          titleText: '#FFFFFF',
+          highlightText: '#38BDF8',
+          subText: '#CBD5E1',
+          divider: 'rgba(255, 255, 255, 0.16)',
+          cardBg: 'rgba(255, 255, 255, 0.06)',
+          cardBorder: 'rgba(255, 255, 255, 0.12)',
+          labelBg: 'rgba(56, 189, 248, 0.15)',
+          labelText: '#7DD3FC',
+          tipBg: 'rgba(56, 189, 248, 0.12)',
+          tipBorder: 'rgba(56, 189, 248, 0.35)',
+          tipText: '#E0F2FE',
+          watermark: 'rgba(255, 255, 255, 0.45)'
+        },
+        light: {
+          bgStart: '#FFFFFF',
+          bgEnd: '#F0F7FF',
+          accentBar: '#2563EB',
+          glow: 'rgba(37, 99, 235, 0.08)',
+          badgeBg: '#DBEAFE',
+          badgeBorder: '#BFDBFE',
+          badgeText: '#1D4ED8',
+          titleText: '#0F172A',
+          highlightText: '#1D4ED8',
+          highlightUnderline: 'rgba(37, 99, 235, 0.20)',
+          subText: '#475569',
+          divider: '#E2E8F0',
+          cardBg: '#FFFFFF',
+          cardBorder: '#E2E8F0',
+          labelBg: '#EFF6FF',
+          labelText: '#1D4ED8',
+          tipBg: '#EFF6FF',
+          tipBorder: '#BFDBFE',
+          tipText: '#1E3A8A',
+          watermark: '#94A3B8'
+        }
+      },
+      support: {
+        name: '정부 지원금 가이드',
+        dark: {
+          bgStart: '#042F2E',
+          bgEnd: '#047857',
+          glow: 'rgba(52, 211, 153, 0.24)',
+          badgeBg: 'rgba(52, 211, 153, 0.16)',
+          badgeBorder: 'rgba(52, 211, 153, 0.45)',
+          badgeText: '#6EE7B7',
+          titleText: '#FFFFFF',
+          highlightText: '#34D399',
+          subText: '#D1FAE5',
+          divider: 'rgba(255, 255, 255, 0.16)',
+          cardBg: 'rgba(255, 255, 255, 0.06)',
+          cardBorder: 'rgba(255, 255, 255, 0.12)',
+          labelBg: 'rgba(52, 211, 153, 0.15)',
+          labelText: '#6EE7B7',
+          tipBg: 'rgba(52, 211, 153, 0.12)',
+          tipBorder: 'rgba(52, 211, 153, 0.35)',
+          tipText: '#ECFDF5',
+          watermark: 'rgba(255, 255, 255, 0.45)'
+        },
+        light: {
+          bgStart: '#FFFFFF',
+          bgEnd: '#ECFDF5',
+          accentBar: '#059669',
+          glow: 'rgba(5, 150, 105, 0.08)',
+          badgeBg: '#D1FAE5',
+          badgeBorder: '#A7F3D0',
+          badgeText: '#047857',
+          titleText: '#0F172A',
+          highlightText: '#047857',
+          highlightUnderline: 'rgba(5, 150, 105, 0.20)',
+          subText: '#475569',
+          divider: '#E2E8F0',
+          cardBg: '#FFFFFF',
+          cardBorder: '#D1FAE5',
+          labelBg: '#ECFDF5',
+          labelText: '#047857',
+          tipBg: '#ECFDF5',
+          tipBorder: '#A7F3D0',
+          tipText: '#065F46',
+          watermark: '#94A3B8'
+        }
+      },
+      finance: {
+        name: '신용·금융 관리 팁',
+        dark: {
+          bgStart: '#0B1120',
+          bgEnd: '#1E293B',
+          glow: 'rgba(251, 191, 36, 0.22)',
+          badgeBg: 'rgba(251, 191, 36, 0.15)',
+          badgeBorder: 'rgba(251, 191, 36, 0.45)',
+          badgeText: '#FCD34D',
+          titleText: '#FFFFFF',
+          highlightText: '#FBBF24',
+          subText: '#CBD5E1',
+          divider: 'rgba(255, 255, 255, 0.14)',
+          cardBg: 'rgba(255, 255, 255, 0.05)',
+          cardBorder: 'rgba(255, 255, 255, 0.12)',
+          labelBg: 'rgba(251, 191, 36, 0.14)',
+          labelText: '#FCD34D',
+          tipBg: 'rgba(251, 191, 36, 0.12)',
+          tipBorder: 'rgba(251, 191, 36, 0.35)',
+          tipText: '#FEF3C7',
+          watermark: 'rgba(255, 255, 255, 0.42)'
+        },
+        light: {
+          bgStart: '#FFFFFF',
+          bgEnd: '#F8FAFC',
+          accentBar: '#1E3A8A',
+          glow: 'rgba(30, 58, 138, 0.07)',
+          badgeBg: '#FEF3C7',
+          badgeBorder: '#FDE68A',
+          badgeText: '#B45309',
+          titleText: '#0F172A',
+          highlightText: '#1E3A8A',
+          highlightUnderline: 'rgba(251, 191, 36, 0.45)',
+          subText: '#475569',
+          divider: '#E2E8F0',
+          cardBg: '#FFFFFF',
+          cardBorder: '#E2E8F0',
+          labelBg: '#F1F5F9',
+          labelText: '#1E3A8A',
+          tipBg: '#FFFBEB',
+          tipBorder: '#FDE68A',
+          tipText: '#92400E',
+          watermark: '#94A3B8'
+        }
+      }
+    };
+
+    const PRESETS = {
+      preset1: {
+        theme: 'finance',
+        styleMode: 'dark',
+        raw: `카테고리: 신용·금융 관리 팁
+배지: 2027 확정 예산
+제목: 체납 1원이면 탈락?
+[2027 정책자금 4.5조]
+핵심 변경점 3가지
+서브: 이차보전 2조 전환 · 신청 전 필수 서류 1분 점검
+표제목: 2027 소상공인 정책자금 핵심 요약
+표기준: 2026.12 국회 통과 확정 예산 기준
+표항목:
+총 공급 규모 | 4조 5,500억 원 (전년 대비 +1조 1,880억)
+핵심 변경점 | 일반경영안정자금 2조 원 이차보전 전환
+신용취약 대상 | NICE 839점 이하 · 업력 90일 이상 (기존 기준)
+사전 필수체크 | 세금 1원 체납 시 반려 · 지식배움터 교육
+표팁: 세부 금리 폭과 접수 일정은 2027 통합공고에서 최종 확인하세요.`
+      },
+      preset2: {
+        theme: 'refund',
+        styleMode: 'light',
+        raw: `카테고리: 생활 환급금 정보
+배지: 카드사별 해지 가이드
+제목: 결제비율 100%는
+해지가 아닙니다!
+[신한카드 리볼빙] 정리법
+서브: 연 15~19% 이자 폭탄 막는 앱 1분 완전 해지 순서
+표제목: 신한카드 리볼빙 해지 핵심 체크표
+표기준: 신한 SOL페이 앱 기준 · 수수료 0원 선결제
+표항목:
+가장 흔한 함정 | 결제비율 100% 변경은 해지가 아님 (잔액 유지)
+완전 해지 경로 | SOL페이 앱 > 일부결제금액이월약정 > 해지
+이월잔액 정리 | 즉시결제(선결제)로 기존 잔액 일시불 상환
+중도상환수수료 | 전액 무료 (선결제 즉시 이자 발생 중단)
+표팁: 해지 후에도 기존 이월잔액이 남아 있으면 이자가 계속 붙으니 꼭 선결제하세요.`
+      }
+    };
+
+    // Global State
+    let currentTheme = 'finance';
+    let currentStyle = 'dark';
+    let isPasteOpen = true;
+
+    // =========================================================================
+    // 2. UI HELPERS & STATE HANDLERS
+    // =========================================================================
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-3');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    function togglePasteBox() {
+      isPasteOpen = !isPasteOpen;
+      const body = document.getElementById('paste-box-body');
+      const chevron = document.getElementById('paste-chevron');
+      if (isPasteOpen) {
+        body.classList.remove('hidden');
+        chevron.textContent = '접기 ▲';
+      } else {
+        body.classList.add('hidden');
+        chevron.textContent = '열기 ▼';
+      }
+    }
+
+    function setTheme(themeKey) {
+      if (!THEMES[themeKey]) return;
+      currentTheme = themeKey;
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        const active = btn.dataset.theme === themeKey;
+        if (active) {
+          btn.classList.add('border-slate-900', 'bg-slate-900', 'text-white', 'shadow-sm');
+          btn.classList.remove('border-slate-200', 'bg-white', 'text-slate-700', 'hover:bg-slate-50');
+        } else {
+          btn.classList.remove('border-slate-900', 'bg-slate-900', 'text-white', 'shadow-sm');
+          btn.classList.add('border-slate-200', 'bg-white', 'text-slate-700', 'hover:bg-slate-50');
+        }
+      });
+      renderAll();
+    }
+
+    function setStyleMode(mode) {
+      currentStyle = mode;
+      const darkBtn = document.getElementById('style-dark-btn');
+      const lightBtn = document.getElementById('style-light-btn');
+      if (mode === 'dark') {
+        darkBtn.className = 'py-2 rounded-lg text-xs font-bold transition cursor-pointer bg-slate-900 text-white shadow-sm';
+        lightBtn.className = 'py-2 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900';
+      } else {
+        lightBtn.className = 'py-2 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-slate-900 shadow-sm';
+        darkBtn.className = 'py-2 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900';
+      }
+      renderAll();
+    }
+
+    // =========================================================================
+    // 3. QUICK PASTE PARSER
+    // =========================================================================
+    function applyQuickPaste(silent = false) {
+      const raw = document.getElementById('quick-paste-input').value.trim();
+      if (!raw) {
+        if (!silent) showToast('붙여넣을 텍스트를 입력해 주세요.');
+        return;
+      }
+
+      const lines = raw.split(/\r?\n/);
+      const data = {
+        category: '',
+        badge: '',
+        title: [],
+        sub: '',
+        tableTitle: '',
+        tableCriteria: '',
+        tableRows: [],
+        tableTip: ''
+      };
+
+      let currentField = null;
+
+      for (let line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+
+        if (/^카테고리\s*:/.test(trimmed)) {
+          data.category = trimmed.replace(/^카테고리\s*:/, '').trim();
+          currentField = 'category';
+        } else if (/^배지\s*:/.test(trimmed)) {
+          data.badge = trimmed.replace(/^배지\s*:/, '').trim();
+          currentField = 'badge';
+        } else if (/^제목\s*:/.test(trimmed)) {
+          const val = trimmed.replace(/^제목\s*:/, '').trim();
+          if (val) data.title.push(val);
+          currentField = 'title';
+        } else if (/^서브\s*:/.test(trimmed)) {
+          data.sub = trimmed.replace(/^서브\s*:/, '').trim();
+          currentField = 'sub';
+        } else if (/^표제목\s*:/.test(trimmed)) {
+          data.tableTitle = trimmed.replace(/^표제목\s*:/, '').trim();
+          currentField = 'tableTitle';
+        } else if (/^표기준\s*:/.test(trimmed)) {
+          data.tableCriteria = trimmed.replace(/^표기준\s*:/, '').trim();
+          currentField = 'tableCriteria';
+        } else if (/^표항목\s*:/.test(trimmed)) {
+          const val = trimmed.replace(/^표항목\s*:/, '').trim();
+          if (val) data.tableRows.push(val);
+          currentField = 'tableRows';
+        } else if (/^표팁\s*:/.test(trimmed)) {
+          data.tableTip = trimmed.replace(/^표팁\s*:/, '').trim();
+          currentField = 'tableTip';
+        } else {
+          // Multi-line continuation
+          if (currentField === 'title') data.title.push(trimmed);
+          else if (currentField === 'tableRows') data.tableRows.push(trimmed);
+          else if (currentField === 'sub') data.sub += ' ' + trimmed;
+          else if (currentField === 'tableTip') data.tableTip += ' ' + trimmed;
+        }
+      }
+
+      // Map category text to theme key
+      if (data.category) {
+        if (data.category.includes('환급')) setTheme('refund');
+        else if (data.category.includes('지원')) setTheme('support');
+        else if (data.category.includes('금융') || data.category.includes('신용')) setTheme('finance');
+      }
+
+      if (data.badge) document.getElementById('thumb-badge').value = data.badge;
+      if (data.title.length) document.getElementById('thumb-title').value = data.title.join('\n');
+      if (data.sub) document.getElementById('thumb-sub').value = data.sub;
+      if (data.tableTitle) document.getElementById('table-title').value = data.tableTitle;
+      if (data.tableCriteria) document.getElementById('table-criteria').value = data.tableCriteria;
+      if (data.tableRows.length) document.getElementById('table-rows').value = data.tableRows.join('\n');
+      if (data.tableTip) document.getElementById('table-tip').value = data.tableTip;
+
+      renderAll();
+      if (!silent) showToast('2장의 이미지에 자동 적용되었습니다!');
+    }
+
+    function loadPreset(presetKey) {
+      const p = PRESETS[presetKey];
+      if (!p) return;
+      document.getElementById('quick-paste-input').value = p.raw;
+      setStyleMode(p.styleMode);
+      setTheme(p.theme);
+      applyQuickPaste(true);
+      showToast(presetKey === 'preset1' ? '예시 1(정책자금) 불러오기 완료' : '예시 2(신한카드 리볼빙) 불러오기 완료');
+    }
+
+    // =========================================================================
+    // 4. CANVAS DRAWING UTILITIES
+    // =========================================================================
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    /**
+     * Korean-friendly word & character wrapping
+     */
+    function wrapKoreanText(ctx, text, maxWidth) {
+      if (!text) return [''];
+      const paragraphs = text.split('\n');
+      const result = [];
+
+      for (const para of paragraphs) {
+        if (!para.trim()) continue;
+        const words = para.split(' ');
+        let currentLine = '';
+
+        for (let i = 0; i < words.length; i++) {
+          const word = words[i];
+          const testLine = currentLine ? currentLine + ' ' + word : word;
+          if (ctx.measureText(testLine).width <= maxWidth) {
+            currentLine = testLine;
+          } else {
+            if (currentLine) {
+              result.push(currentLine);
+              currentLine = '';
+            }
+            // If single word exceeds maxWidth, wrap by character
+            if (ctx.measureText(word).width > maxWidth) {
+              let charLine = '';
+              for (const ch of word) {
+                if (ctx.measureText(charLine + ch).width > maxWidth) {
+                  result.push(charLine);
+                  charLine = ch;
+                } else {
+                  charLine += ch;
+                }
+              }
+              currentLine = charLine;
+            } else {
+              currentLine = word;
+            }
+          }
+        }
+        if (currentLine) result.push(currentLine);
+      }
+      return result.length ? result : [''];
+    }
+
+    /**
+     * Parses a single line with [bracket] highlight segments
+     * Returns array of { text, highlight: boolean }
+     */
+    function parseHighlightSegments(line) {
+      const regex = /\[([^\]]+)\]/g;
+      const segments = [];
+      let lastIndex = 0;
+      let match;
+
+      while ((match = regex.exec(line)) !== null) {
+        if (match.index > lastIndex) {
+          segments.push({ text: line.slice(lastIndex, match.index), highlight: false });
+        }
+        segments.push({ text: match[1], highlight: true });
+        lastIndex = regex.lastIndex;
+      }
+      if (lastIndex < line.length) {
+        segments.push({ text: line.slice(lastIndex), highlight: false });
+      }
+      return segments;
+    }
+
+    /**
+     * Draw subtle editorial background (gradient + radial glow + faint grid)
+     */
+    function drawCanvasBackground(ctx, W, H, palette, isDark) {
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, palette.bgStart);
+      grad.addColorStop(1, palette.bgEnd);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Soft radial glow top-right
+      const glow = ctx.createRadialGradient(W * 0.85, H * 0.15, 40, W * 0.85, H * 0.15, 560);
+      glow.addColorStop(0, palette.glow);
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      // Faint architectural grid lines
+      ctx.save();
+      ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.035)' : 'rgba(15, 23, 42, 0.035)';
+      ctx.lineWidth = 1;
+      const step = 90;
+      for (let x = step; x < W; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+      }
+      for (let y = step; y < H; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Top accent bar in light mode for crisp Toss editorial feel
+      if (!isDark && palette.accentBar) {
+        ctx.fillStyle = palette.accentBar;
+        ctx.fillRect(0, 0, W, 14);
+      }
+    }
+
+    // =========================================================================
+    // 5. RENDER THUMBNAIL (1080 x 1080)
+    // =========================================================================
+    function renderThumbnail() {
+      const canvas = document.getElementById('thumb-canvas');
+      const ctx = canvas.getContext('2d');
+      const W = 1080, H = 1080;
+      const isDark = currentStyle === 'dark';
+      const palette = THEMES[currentTheme][currentStyle];
+
+      const badgeText = document.getElementById('thumb-badge').value.trim();
+      const rawTitle = document.getElementById('thumb-title').value.trim() || '제목을 입력해 주세요';
+      const subText = document.getElementById('thumb-sub').value.trim();
+      const brandText = document.getElementById('brand-text').value.trim();
+      const showBrand = document.getElementById('brand-toggle').checked;
+
+      // 1. Background
+      drawCanvasBackground(ctx, W, H, palette, isDark);
+
+      const padX = 96;
+      const maxTextW = W - padX * 2;
+      let cursorY = 128;
+
+      // 2. Top Pill Badge
+      if (badgeText) {
+        ctx.font = `700 32px ${FONT_STACK}`;
+        const badgeW = ctx.measureText(badgeText).width + 56;
+        const badgeH = 66;
+
+        drawRoundedRect(ctx, padX, cursorY, badgeW, badgeH, 33);
+        ctx.fillStyle = palette.badgeBg;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = palette.badgeBorder;
+        ctx.stroke();
+
+        ctx.fillStyle = palette.badgeText;
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+        ctx.fillText(badgeText, padX + 28, cursorY + badgeH / 2 + 2);
+        cursorY += badgeH + 64;
+      } else {
+        cursorY += 40;
+      }
+
+      // 3. Main Title (up to 4 lines, auto-scaled font size if needed)
+      const titleLines = rawTitle.split(/\r?\n/).filter(l => l.trim().length > 0).slice(0, 4);
+      let fontSize = titleLines.length >= 4 ? 80 : 94;
+
+      // Auto-shrink font size so no line overflows maxTextW
+      while (fontSize > 52) {
+        ctx.font = `900 ${fontSize}px ${FONT_STACK}`;
+        let overflow = false;
+        for (const line of titleLines) {
+          const cleanLine = line.replace(/[\[\]]/g, '');
+          if (ctx.measureText(cleanLine).width > maxTextW) {
+            overflow = true;
+            break;
+          }
+        }
+        if (!overflow) break;
+        fontSize -= 4;
+      }
+
+      const lineHeight = Math.round(fontSize * 1.28);
+      ctx.font = `900 ${fontSize}px ${FONT_STACK}`;
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'left';
+
+      for (const line of titleLines) {
+        const segments = parseHighlightSegments(line);
+        let drawX = padX;
+
+        for (const seg of segments) {
+          const segWidth = ctx.measureText(seg.text).width;
+
+          if (seg.highlight) {
+            if (!isDark && palette.highlightUnderline) {
+              // Soft highlighter bar behind text in Light Mode
+              ctx.fillStyle = palette.highlightUnderline;
+              drawRoundedRect(ctx, drawX - 4, cursorY + fontSize * 0.62, segWidth + 8, fontSize * 0.42, 8);
+              ctx.fill();
+            }
+            ctx.fillStyle = palette.highlightText;
+          } else {
+            ctx.fillStyle = palette.titleText;
+          }
+
+          ctx.fillText(seg.text, drawX, cursorY);
+          drawX += segWidth;
+        }
+        cursorY += lineHeight;
+      }
+
+      // 4. Divider + Subtext
+      if (subText) {
+        cursorY = Math.max(cursorY + 46, 680);
+        // Short accent divider
+        ctx.fillStyle = palette.highlightText;
+        drawRoundedRect(ctx, padX, cursorY, 72, 7, 4);
+        ctx.fill();
+        cursorY += 36;
+
+        ctx.font = `600 36px ${FONT_STACK}`;
+        ctx.fillStyle = palette.subText;
+        ctx.textBaseline = 'top';
+        const subLines = wrapKoreanText(ctx, subText, maxTextW).slice(0, 2);
+        for (const sLine of subLines) {
+          ctx.fillText(sLine, padX, cursorY);
+          cursorY += 54;
+        }
+      }
+
+      // 5. Bottom Watermark & Category Indicator
+      if (showBrand && brandText) {
+        ctx.save();
+        ctx.strokeStyle = palette.divider;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padX, H - 122);
+        ctx.lineTo(W - padX, H - 122);
+        ctx.stroke();
+
+        ctx.font = `700 26px ${FONT_STACK}`;
+        ctx.fillStyle = palette.watermark;
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+        ctx.fillText(brandText, padX, H - 72);
+
+        ctx.textAlign = 'right';
+        ctx.fillText(THEMES[currentTheme].name, W - padX, H - 72);
+        ctx.restore();
+      }
+    }
+
+    // =========================================================================
+    // 6. RENDER SUMMARY TABLE CARD (1080 x 1080)
+    // =========================================================================
+    function renderSummaryTable() {
+      const canvas = document.getElementById('table-canvas');
+      const ctx = canvas.getContext('2d');
+      const W = 1080, H = 1080;
+      const isDark = currentStyle === 'dark';
+      const palette = THEMES[currentTheme][currentStyle];
+
+      const tableTitle = document.getElementById('table-title').value.trim() || '핵심 요약표';
+      const tableCriteria = document.getElementById('table-criteria').value.trim();
+      const rawRows = document.getElementById('table-rows').value.trim();
+      const tableTip = document.getElementById('table-tip').value.trim();
+      const brandText = document.getElementById('brand-text').value.trim();
+      const showBrand = document.getElementById('brand-toggle').checked;
+
+      // Parse rows ("항목명 | 핵심 내용")
+      const rows = rawRows
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean)
+        .slice(0, 6)
+        .map(line => {
+          const idx = line.indexOf('|');
+          if (idx === -1) return { key: '핵심', val: line };
+          return {
+            key: line.slice(0, idx).trim(),
+            val: line.slice(idx + 1).trim()
+          };
+        });
+
+      // 1. Background
+      drawCanvasBackground(ctx, W, H, palette, isDark);
+
+      const padX = 72;
+      const contentW = W - padX * 2;
+      let cursorY = 76;
+
+      // 2. Header Area (Category Pill + Title + Criteria)
+      const catLabel = THEMES[currentTheme].name + ' · 핵심 정리';
+      ctx.font = `700 24px ${FONT_STACK}`;
+      const pillW = ctx.measureText(catLabel).width + 40;
+      drawRoundedRect(ctx, padX, cursorY, pillW, 46, 23);
+      ctx.fillStyle = palette.badgeBg;
+      ctx.fill();
+      ctx.strokeStyle = palette.badgeBorder;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = palette.badgeText;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.fillText(catLabel, padX + 20, cursorY + 24);
+      cursorY += 66;
+
+      // Table Title
+      let tFontSize = 48;
+      ctx.font = `900 ${tFontSize}px ${FONT_STACK}`;
+      while (tFontSize > 32 && ctx.measureText(tableTitle).width > contentW) {
+        tFontSize -= 2;
+        ctx.font = `900 ${tFontSize}px ${FONT_STACK}`;
+      }
+      ctx.fillStyle = palette.titleText;
+      ctx.textBaseline = 'top';
+      ctx.fillText(tableTitle, padX, cursorY);
+      cursorY += tFontSize + 14;
+
+      if (tableCriteria) {
+        ctx.font = `500 26px ${FONT_STACK}`;
+        ctx.fillStyle = palette.subText;
+        ctx.fillText(tableCriteria, padX, cursorY);
+        cursorY += 46;
+      } else {
+        cursorY += 20;
+      }
+
+      // 3. Structured Rows Area
+      // Reserve bottom space for Tip box + Footer
+      const footerH = showBrand && brandText ? 68 : 28;
+      const tipReserve = tableTip ? 116 : 20;
+      const availableH = H - cursorY - footerH - tipReserve - 18;
+      const rowCount = Math.max(rows.length, 1);
+      const rowGap = 16;
+      const rowH = Math.min(136, Math.floor((availableH - rowGap * (rowCount - 1)) / rowCount));
+
+      const labelColW = 248;
+      const valColX = padX + labelColW + 30;
+      const valMaxW = contentW - labelColW - 58;
+
+      for (const row of rows) {
+        // Row Card
+        drawRoundedRect(ctx, padX, cursorY, contentW, rowH, 20);
+        ctx.fillStyle = palette.cardBg;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = palette.cardBorder;
+        ctx.stroke();
+
+        // Left Key Pill / Block
+        drawRoundedRect(ctx, padX + 14, cursorY + 14, labelColW - 14, rowH - 28, 14);
+        ctx.fillStyle = palette.labelBg;
+        ctx.fill();
+
+        // Key Text (auto-wrap if long)
+        let kSize = 27;
+        ctx.font = `800 ${kSize}px ${FONT_STACK}`;
+        let kLines = wrapKoreanText(ctx, row.key, labelColW - 40).slice(0, 2);
+        if (kLines.length === 2 && rowH < 96) {
+          kSize = 23;
+          ctx.font = `800 ${kSize}px ${FONT_STACK}`;
+          kLines = wrapKoreanText(ctx, row.key, labelColW - 40).slice(0, 2);
+        }
+        ctx.fillStyle = palette.labelText;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const kLineH = kSize * 1.25;
+        const kStartY = cursorY + rowH / 2 - ((kLines.length - 1) * kLineH) / 2;
+        kLines.forEach((kl, idx) => {
+          ctx.fillText(kl, padX + 14 + (labelColW - 14) / 2, kStartY + idx * kLineH);
+        });
+
+        // Right Value Text (auto-wrap up to 2~3 lines cleanly)
+        let vSize = rowH >= 110 ? 30 : 26;
+        ctx.font = `700 ${vSize}px ${FONT_STACK}`;
+        let vLines = wrapKoreanText(ctx, row.val, valMaxW);
+        while (vLines.length > 2 && vSize > 22) {
+          vSize -= 2;
+          ctx.font = `700 ${vSize}px ${FONT_STACK}`;
+          vLines = wrapKoreanText(ctx, row.val, valMaxW);
+        }
+        vLines = vLines.slice(0, 3);
+
+        ctx.fillStyle = palette.titleText;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        const vLineH = vSize * 1.32;
+        const vStartY = cursorY + rowH / 2 - ((vLines.length - 1) * vLineH) / 2;
+        vLines.forEach((vl, idx) => {
+          ctx.fillText(vl, valColX, vStartY + idx * vLineH);
+        });
+
+        cursorY += rowH + rowGap;
+      }
+
+      // 4. Bottom Tip Callout Box
+      if (tableTip) {
+        const tipBoxY = H - footerH - 108;
+        const tipBoxH = 92;
+        drawRoundedRect(ctx, padX, tipBoxY, contentW, tipBoxH, 18);
+        ctx.fillStyle = palette.tipBg;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = palette.tipBorder;
+        ctx.stroke();
+
+        ctx.font = `700 24px ${FONT_STACK}`;
+        ctx.fillStyle = palette.tipText;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        const tipLines = wrapKoreanText(ctx, '※ ' + tableTip, contentW - 56).slice(0, 2);
+        const tLineH = 32;
+        const tStartY = tipBoxY + tipBoxH / 2 - ((tipLines.length - 1) * tLineH) / 2;
+        tipLines.forEach((tl, idx) => {
+          ctx.fillText(tl, padX + 28, tStartY + idx * tLineH);
+        });
+      }
+
+      // 5. Footer Watermark
+      if (showBrand && brandText) {
+        ctx.font = `700 22px ${FONT_STACK}`;
+        ctx.fillStyle = palette.watermark;
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'right';
+        ctx.fillText(brandText, W - padX, H - 36);
+      }
+    }
+
+    function renderAll() {
+      renderThumbnail();
+      renderSummaryTable();
+    }
+
+    // =========================================================================
+    // 7. DOWNLOAD HANDLERS (1080x1080 High-Quality JPG)
+    // =========================================================================
+    function getDateStamp() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}${m}${d}`;
+    }
+
+    function downloadCanvas(type) {
+      try {
+        const canvasId = type === 'thumb' ? 'thumb-canvas' : 'table-canvas';
+        const canvas = document.getElementById(canvasId);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+        const link = document.createElement('a');
+        link.download = `junesstory_${type}_${getDateStamp()}.jpg`;
+        link.href = dataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast(type === 'thumb' ? '대표 썸네일(JPG) 저장 완료!' : '본문 요약표(JPG) 저장 완료!');
+      } catch (err) {
+        console.error(err);
+        showToast('이미지 저장 중 오류가 발생했습니다.');
+      }
+    }
+
+    function downloadBoth() {
+      downloadCanvas('thumb');
+      setTimeout(() => {
+        downloadCanvas('table');
+        showToast('썸네일 + 요약표 2장 모두 저장 완료!');
+      }, 300);
+    }
+
+    // =========================================================================
+    // 8. INITIALIZATION (Wait for Web Fonts)
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadPreset('preset1');
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          renderAll();
+        });
+      }
+    });
+  </script>
+</body>
+</html>
