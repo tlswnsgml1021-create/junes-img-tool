@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JunesStory 매거진 이미지 생성기 v1.0</title>
+  <title>JunesStory 매거진 이미지 생성기 v1.1</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Pretendard & Noto Sans KR Web Fonts -->
@@ -24,11 +24,13 @@
       background: #cbd5e1;
       border-radius: 9999px;
     }
-    canvas.preview-canvas {
+    img.preview-img {
       width: 100%;
       height: auto;
       aspect-ratio: 1 / 1;
       display: block;
+      -webkit-touch-callout: default;
+      user-select: none;
     }
   </style>
 </head>
@@ -52,7 +54,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">JunesStory 매거진 이미지 생성기</h1>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">v1.0</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">v1.1 · LV1 원클릭</span>
           </div>
           <p class="text-xs text-slate-500 hidden sm:block">네이버 블로그 대표 썸네일 &amp; 본문 핵심 요약표 (1080×1080 고화질 JPG 즉시 생성)</p>
         </div>
@@ -72,6 +74,15 @@
 
   <!-- Main Workspace -->
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Auto-Fill Success Banner (shown when loaded via Level 1 URL) -->
+    <div id="autofill-banner" class="hidden mb-5 bg-gradient-to-r from-emerald-50 to-blue-50 border border-emerald-200 rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3 shadow-sm">
+      <div class="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-slate-800">
+        <span class="text-emerald-600 text-base">⚡</span>
+        <span>원클릭 링크로 썸네일·요약표 2장이 자동 완성되었습니다! 아래에서 바로 저장하세요.</span>
+      </div>
+      <button type="button" onclick="document.getElementById('autofill-banner').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-xs font-bold px-2 py-1 rounded-lg cursor-pointer shrink-0">닫기 ✕</button>
+    </div>
+
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
       <!-- LEFT COLUMN: Controls & Inputs -->
@@ -118,7 +129,7 @@
               <span class="w-3 h-3 rounded-full bg-emerald-600 shrink-0"></span>
               <span>정부 지원금 가이드</span>
             </button>
-            <button type="button" data-theme="finance" onclick="setTheme('finance')" class="theme-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border-2 text-xs font-bold transition cursor-pointer">
+            <button type="button" data-theme="credit" onclick="setTheme('credit')" class="theme-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border-2 text-xs font-bold transition cursor-pointer">
               <span class="w-3 h-3 rounded-full bg-amber-500 shrink-0"></span>
               <span>신용·금융 관리 팁</span>
             </button>
@@ -209,6 +220,9 @@
             <p class="text-xs text-slate-500">고화질 1080×1080 JPG · 네이버 모바일/PC 최적화</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="copyOneClickLink()" class="px-3.5 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs sm:text-sm font-bold transition cursor-pointer">
+              🔗 원클릭 링크 복사
+            </button>
             <button type="button" onclick="downloadCanvas('thumb')" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold transition cursor-pointer">
               썸네일 저장 (JPG)
             </button>
@@ -221,32 +235,41 @@
           </div>
         </div>
 
-        <!-- Dual Canvas Preview Grid -->
+        <!-- Offscreen High-Res Canvases -->
+        <canvas id="thumb-canvas" width="1080" height="1080" class="hidden"></canvas>
+        <canvas id="table-canvas" width="1080" height="1080" class="hidden"></canvas>
+
+        <!-- Dual Image Preview Grid (actual <img> tags for iOS/iPadOS Long-Press Save) -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
-          <!-- Thumbnail Canvas Card -->
+          <!-- Thumbnail Preview Card -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-2.5">
             <div class="flex items-center justify-between px-1">
               <span class="text-xs font-extrabold text-slate-700">1. 대표 썸네일</span>
               <span class="text-[11px] font-medium text-slate-400">1080 × 1080 px</span>
             </div>
             <div class="rounded-xl overflow-hidden border border-slate-200 shadow-inner bg-slate-100">
-              <canvas id="thumb-canvas" width="1080" height="1080" class="preview-canvas"></canvas>
+              <img id="thumb-preview" alt="대표 썸네일 미리보기" class="preview-img" />
             </div>
           </div>
 
-          <!-- Summary Table Canvas Card -->
+          <!-- Summary Table Preview Card -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-2.5">
             <div class="flex items-center justify-between px-1">
               <span class="text-xs font-extrabold text-slate-700">2. 본문 핵심 요약표</span>
               <span class="text-[11px] font-medium text-slate-400">1080 × 1080 px</span>
             </div>
             <div class="rounded-xl overflow-hidden border border-slate-200 shadow-inner bg-slate-100">
-              <canvas id="table-canvas" width="1080" height="1080" class="preview-canvas"></canvas>
+              <img id="table-preview" alt="본문 핵심 요약표 미리보기" class="preview-img" />
             </div>
           </div>
 
         </div>
+
+        <!-- iOS/iPadOS Long-Press Tip -->
+        <p class="text-center text-xs font-semibold text-slate-500">
+          📱 아이폰·아이패드 팁: 이미지를 꾹 눌러 <span class="text-slate-800">[사진에 저장]</span>하면 사진첩에 바로 들어갑니다.
+        </p>
 
         <!-- Usage Tip Banner -->
         <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-4 text-xs text-blue-900 leading-relaxed flex items-start gap-3">
@@ -357,7 +380,7 @@
           watermark: '#94A3B8'
         }
       },
-      finance: {
+      credit: {
         name: '신용·금융 관리 팁',
         dark: {
           bgStart: '#0B1120',
@@ -382,20 +405,20 @@
         light: {
           bgStart: '#FFFFFF',
           bgEnd: '#F8FAFC',
-          accentBar: '#1E3A8A',
-          glow: 'rgba(30, 58, 138, 0.07)',
+          accentBar: '#D97706',
+          glow: 'rgba(217, 119, 6, 0.07)',
           badgeBg: '#FEF3C7',
           badgeBorder: '#FDE68A',
           badgeText: '#B45309',
           titleText: '#0F172A',
-          highlightText: '#1E3A8A',
-          highlightUnderline: 'rgba(251, 191, 36, 0.45)',
+          highlightText: '#D97706',
+          highlightUnderline: 'rgba(251, 191, 36, 0.35)',
           subText: '#475569',
           divider: '#E2E8F0',
           cardBg: '#FFFFFF',
           cardBorder: '#E2E8F0',
-          labelBg: '#F1F5F9',
-          labelText: '#1E3A8A',
+          labelBg: '#FFFBEB',
+          labelText: '#B45309',
           tipBg: '#FFFBEB',
           tipBorder: '#FDE68A',
           tipText: '#92400E',
@@ -406,7 +429,7 @@
 
     const PRESETS = {
       preset1: {
-        theme: 'finance',
+        theme: 'credit',
         styleMode: 'dark',
         raw: `카테고리: 신용·금융 관리 팁
 배지: 2027 확정 예산
@@ -444,7 +467,7 @@
     };
 
     // Global State
-    let currentTheme = 'finance';
+    let currentTheme = 'credit';
     let currentStyle = 'dark';
     let isPasteOpen = true;
 
@@ -477,6 +500,7 @@
     }
 
     function setTheme(themeKey) {
+      if (themeKey === 'finance') themeKey = 'credit';
       if (!THEMES[themeKey]) return;
       currentTheme = themeKey;
       document.querySelectorAll('.theme-btn').forEach(btn => {
@@ -557,8 +581,8 @@
           const val = trimmed.replace(/^표항목\s*:/, '').trim();
           if (val) data.tableRows.push(val);
           currentField = 'tableRows';
-        } else if (/^표팁\s*:/.test(trimmed)) {
-          data.tableTip = trimmed.replace(/^표팁\s*:/, '').trim();
+        } else if (/^(표팁|표하단)\s*:/.test(trimmed)) {
+          data.tableTip = trimmed.replace(/^(표팁|표하단)\s*:/, '').trim();
           currentField = 'tableTip';
         } else {
           // Multi-line continuation
@@ -571,9 +595,9 @@
 
       // Map category text to theme key
       if (data.category) {
-        if (data.category.includes('환급')) setTheme('refund');
-        else if (data.category.includes('지원')) setTheme('support');
-        else if (data.category.includes('금융') || data.category.includes('신용')) setTheme('finance');
+        if (data.category.includes('환급') || data.category === 'refund') setTheme('refund');
+        else if (data.category.includes('지원') || data.category === 'support') setTheme('support');
+        else if (data.category.includes('금융') || data.category.includes('신용') || data.category === 'credit' || data.category === 'finance') setTheme('credit');
       }
 
       if (data.badge) document.getElementById('thumb-badge').value = data.badge;
@@ -586,6 +610,33 @@
 
       renderAll();
       if (!silent) showToast('2장의 이미지에 자동 적용되었습니다!');
+    }
+
+    /**
+     * Sync current form fields back into the 'AI 빠른 붙여넣기' textarea
+     */
+    function syncQuickPasteFromFields() {
+      const catName = THEMES[currentTheme] ? THEMES[currentTheme].name : '신용·금융 관리 팁';
+      const badge = document.getElementById('thumb-badge').value.trim();
+      const title = document.getElementById('thumb-title').value.trim();
+      const sub = document.getElementById('thumb-sub').value.trim();
+      const tTitle = document.getElementById('table-title').value.trim();
+      const tCriteria = document.getElementById('table-criteria').value.trim();
+      const tRows = document.getElementById('table-rows').value.trim();
+      const tTip = document.getElementById('table-tip').value.trim();
+
+      const block = [
+        `카테고리: ${catName}`,
+        badge ? `배지: ${badge}` : '',
+        title ? `제목: ${title}` : '',
+        sub ? `서브: ${sub}` : '',
+        tTitle ? `표제목: ${tTitle}` : '',
+        tCriteria ? `표기준: ${tCriteria}` : '',
+        tRows ? `표항목:\n${tRows}` : '',
+        tTip ? `표팁: ${tTip}` : ''
+      ].filter(Boolean).join('\n');
+
+      document.getElementById('quick-paste-input').value = block;
     }
 
     function loadPreset(presetKey) {
@@ -966,39 +1017,39 @@
         let kSize = 27;
         ctx.font = `800 ${kSize}px ${FONT_STACK}`;
         let kLines = wrapKoreanText(ctx, row.key, labelColW - 40).slice(0, 2);
-        if (kLines.length === 2 && rowH < 96) {
-          kSize = 23;
-          ctx.font = `800 ${kSize}px ${FONT_STACK}`;
-          kLines = wrapKoreanText(ctx, row.key, labelColW - 40).slice(0, 2);
-        }
-        ctx.fillStyle = palette.labelText;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        const kLineH = kSize * 1.25;
-        const kStartY = cursorY + rowH / 2 - ((kLines.length - 1) * kLineH) / 2;
-        kLines.forEach((kl, idx) => {
-          ctx.fillText(kl, padX + 14 + (labelColW - 14) / 2, kStartY + idx * kLineH);
-        });
-
-        // Right Value Text (auto-wrap up to 2~3 lines cleanly)
+        // Right Value Text (auto-wrap up to 2~3 lines cleanly, supports [highlight])
         let vSize = rowH >= 110 ? 30 : 26;
         ctx.font = `700 ${vSize}px ${FONT_STACK}`;
-        let vLines = wrapKoreanText(ctx, row.val, valMaxW);
+        let vLines = wrapKoreanText(ctx, row.val.replace(/[\[\]]/g, ''), valMaxW);
         while (vLines.length > 2 && vSize > 22) {
           vSize -= 2;
           ctx.font = `700 ${vSize}px ${FONT_STACK}`;
-          vLines = wrapKoreanText(ctx, row.val, valMaxW);
+          vLines = wrapKoreanText(ctx, row.val.replace(/[\[\]]/g, ''), valMaxW);
         }
-        vLines = vLines.slice(0, 3);
 
-        ctx.fillStyle = palette.titleText;
+        // Preserve [highlight] segments across single-line or multi-line value
+        const hasBracket = /\[[^\]]+\]/.test(row.val);
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         const vLineH = vSize * 1.32;
-        const vStartY = cursorY + rowH / 2 - ((vLines.length - 1) * vLineH) / 2;
-        vLines.forEach((vl, idx) => {
-          ctx.fillText(vl, valColX, vStartY + idx * vLineH);
-        });
+
+        if (hasBracket && vLines.length === 1) {
+          const segs = parseHighlightSegments(row.val);
+          let drawX = valColX;
+          const midY = cursorY + rowH / 2;
+          for (const seg of segs) {
+            ctx.fillStyle = seg.highlight ? palette.highlightText : palette.titleText;
+            ctx.fillText(seg.text, drawX, midY);
+            drawX += ctx.measureText(seg.text).width;
+          }
+        } else {
+          vLines = vLines.slice(0, 3);
+          ctx.fillStyle = palette.titleText;
+          const vStartY = cursorY + rowH / 2 - ((vLines.length - 1) * vLineH) / 2;
+          vLines.forEach((vl, idx) => {
+            ctx.fillText(vl, valColX, vStartY + idx * vLineH);
+          });
+        }
 
         cursorY += rowH + rowGap;
       }
@@ -1039,10 +1090,187 @@
     function renderAll() {
       renderThumbnail();
       renderSummaryTable();
+      // Sync hidden canvases to live <img> tags for iOS/iPadOS Long-Press Photo Save
+      const thumbCanvas = document.getElementById('thumb-canvas');
+      const tableCanvas = document.getElementById('table-canvas');
+      const thumbPreview = document.getElementById('thumb-preview');
+      const tablePreview = document.getElementById('table-preview');
+      if (thumbCanvas && thumbPreview) {
+        thumbPreview.src = thumbCanvas.toDataURL('image/jpeg', 0.94);
+      }
+      if (tableCanvas && tablePreview) {
+        tablePreview.src = tableCanvas.toDataURL('image/jpeg', 0.94);
+      }
     }
 
     // =========================================================================
-    // 7. DOWNLOAD HANDLERS (1080x1080 High-Quality JPG)
+    // 7. LEVEL 1 URL 1-CLICK AUTO-FILL PARSER & LINK GENERATOR
+    // =========================================================================
+    function safeDecodeParam(str) {
+      if (!str) return '';
+      try {
+        // Replace '+' with space before decodeURIComponent, then apply link-safe rules
+        const decoded = decodeURIComponent(str.replace(/\+/g, ' '));
+        return decoded
+          .replace(/_/g, ' ')
+          .replace(/\|/g, '\n')
+          .replace(/\*([^*]+)\*/g, '[$1]')
+          .trim();
+      } catch (e) {
+        return str
+          .replace(/_/g, ' ')
+          .replace(/\|/g, '\n')
+          .replace(/\*([^*]+)\*/g, '[$1]')
+          .trim();
+      }
+    }
+
+    function encodeLinkSafe(str) {
+      if (!str) return '';
+      return str
+        .trim()
+        .replace(/\[([^\]]+)\]/g, '*$1*')
+        .replace(/\r?\n/g, '|')
+        .replace(/\s+/g, '_');
+    }
+
+    function parseUrlAutoFill() {
+      const hashStr = window.location.hash ? window.location.hash.replace(/^#/, '') : '';
+      const searchStr = window.location.search ? window.location.search.replace(/^\?/, '') : '';
+      const combined = [searchStr, hashStr].filter(Boolean).join('&');
+      if (!combined) return false;
+
+      const params = {};
+      combined.split('&').forEach(pair => {
+        if (!pair) return;
+        const eqIdx = pair.indexOf('=');
+        if (eqIdx === -1) return;
+        const key = pair.slice(0, eqIdx).trim().toLowerCase();
+        const val = pair.slice(eqIdx + 1).trim();
+        if (key && val) params[key] = val;
+      });
+
+      const knownKeys = ['cat', 'style', 'badge', 'title', 'sub', 'ttitle', 'tsub', 'r1', 'r2', 'r3', 'r4', 'r5', 'note'];
+      const hasAny = knownKeys.some(k => params[k]);
+      if (!hasAny) return false;
+
+      // 1. Category
+      if (params.cat) {
+        const c = safeDecodeParam(params.cat).toLowerCase();
+        if (c === 'refund' || c.includes('환급')) setTheme('refund');
+        else if (c === 'support' || c.includes('지원')) setTheme('support');
+        else if (c === 'credit' || c === 'finance' || c.includes('금융') || c.includes('신용')) setTheme('credit');
+      }
+
+      // 2. Style
+      if (params.style) {
+        const s = safeDecodeParam(params.style).toLowerCase();
+        if (s === 'dark' || s === 'light') setStyleMode(s);
+      }
+
+      // 3. Thumbnail fields
+      if (params.badge) document.getElementById('thumb-badge').value = safeDecodeParam(params.badge);
+      if (params.title) document.getElementById('thumb-title').value = safeDecodeParam(params.title);
+      if (params.sub) document.getElementById('thumb-sub').value = safeDecodeParam(params.sub);
+
+      // 4. Table fields
+      if (params.ttitle) document.getElementById('table-title').value = safeDecodeParam(params.ttitle);
+      if (params.tsub) document.getElementById('table-criteria').value = safeDecodeParam(params.tsub);
+      if (params.note) document.getElementById('table-tip').value = safeDecodeParam(params.note);
+
+      // 5. Table rows r1..r5 ("라벨::내용" or fallback to first ":")
+      const parsedRows = [];
+      ['r1', 'r2', 'r3', 'r4', 'r5'].forEach(rk => {
+        if (!params[rk]) return;
+        const rawRow = safeDecodeParam(params[rk]);
+        let sepIdx = rawRow.indexOf('::');
+        let sepLen = 2;
+        if (sepIdx === -1) {
+          sepIdx = rawRow.indexOf(':');
+          sepLen = 1;
+        }
+        if (sepIdx !== -1) {
+          const label = rawRow.slice(0, sepIdx).trim();
+          const val = rawRow.slice(sepIdx + sepLen).trim();
+          parsedRows.push(`${label} | ${val}`);
+        } else {
+          parsedRows.push(rawRow);
+        }
+      });
+      if (parsedRows.length > 0) {
+        document.getElementById('table-rows').value = parsedRows.join('\n');
+      }
+
+      syncQuickPasteFromFields();
+      renderAll();
+
+      // Show prominent banner & toast
+      const banner = document.getElementById('autofill-banner');
+      if (banner) banner.classList.remove('hidden');
+      showToast('⚡ 원클릭 링크로 썸네일·요약표 2장이 자동 완성되었습니다!');
+      return true;
+    }
+
+    function copyOneClickLink() {
+      const parts = [];
+      parts.push(`cat=${currentTheme}`);
+      parts.push(`style=${currentStyle}`);
+
+      const badge = encodeLinkSafe(document.getElementById('thumb-badge').value);
+      const title = encodeLinkSafe(document.getElementById('thumb-title').value);
+      const sub = encodeLinkSafe(document.getElementById('thumb-sub').value);
+      const ttitle = encodeLinkSafe(document.getElementById('table-title').value);
+      const tsub = encodeLinkSafe(document.getElementById('table-criteria').value);
+      const note = encodeLinkSafe(document.getElementById('table-tip').value);
+
+      if (badge) parts.push(`badge=${badge}`);
+      if (title) parts.push(`title=${title}`);
+      if (sub) parts.push(`sub=${sub}`);
+      if (ttitle) parts.push(`ttitle=${ttitle}`);
+      if (tsub) parts.push(`tsub=${tsub}`);
+
+      const rawRows = document.getElementById('table-rows').value
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean)
+        .slice(0, 5);
+
+      rawRows.forEach((line, idx) => {
+        const pipeIdx = line.indexOf('|');
+        let encodedRow = '';
+        if (pipeIdx !== -1) {
+          const k = encodeLinkSafe(line.slice(0, pipeIdx));
+          const v = encodeLinkSafe(line.slice(pipeIdx + 1));
+          encodedRow = `${k}::${v}`;
+        } else {
+          encodedRow = encodeLinkSafe(line);
+        }
+        parts.push(`r${idx + 1}=${encodedRow}`);
+      });
+
+      if (note) parts.push(`note=${note}`);
+
+      const baseUrl = window.location.origin + window.location.pathname;
+      const finalUrl = `${baseUrl}#${parts.join('&')}`;
+
+      // Copy via execCommand for broad iframe/Safari compatibility
+      const tempInput = document.createElement('textarea');
+      tempInput.value = finalUrl;
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast('🔗 원클릭 링크가 복사되었습니다!');
+      } catch (err) {
+        showToast('링크 복사에 실패했습니다.');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    // =========================================================================
+    // 8. DOWNLOAD HANDLERS (1080x1080 High-Quality JPG)
     // =========================================================================
     function getDateStamp() {
       const now = new Date();
@@ -1081,13 +1309,22 @@
     // =========================================================================
     // 8. INITIALIZATION (Wait for Web Fonts)
     // =========================================================================
+    // 9. INITIALIZATION (URL Auto-Fill + Wait for Web Fonts)
+    // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
-      loadPreset('preset1');
+      const loadedFromUrl = parseUrlAutoFill();
+      if (!loadedFromUrl) {
+        loadPreset('preset1');
+      }
       if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(() => {
           renderAll();
         });
       }
+    });
+
+    window.addEventListener('hashchange', () => {
+      parseUrlAutoFill();
     });
   </script>
 </body>
